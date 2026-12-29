@@ -77,18 +77,27 @@ const registrarVenta = async (req,res)=>{
     }
 }
 
-const getVentas = async (req,res)=>{
+const getVentas = async (req, res) => {
+    // Extraemos el id y el rol directamente del token JWT
+    const { id_usuario, rol_usuario } = req.user;
 
-    const {id_venta} = req.params;
-    
-    try{
-        const [rows] = await pool.query(`SELECT * FROM Ventas `,[id_venta]);
+    try {
+        let rows;
+
+        if (rol_usuario === 'admin') {
+            // Si es admin, obtiene todas las ventas
+            [rows] = await pool.query(`SELECT * FROM Ventas`);
+        } else {
+            // Si es usuario normal, solo obtiene sus propias ventas
+            [rows] = await pool.query(`SELECT * FROM Ventas WHERE id_usuario = ?`, [id_usuario]);
+        }
+
         res.json(rows);
-        console.log("Venta encontrada encontrado")
+        console.log("Venta encontrada");
 
-    }catch(err){
+    } catch (err) {
         console.error(err);
-        res.status(500).json({error: "Error al obtener ventas"});
+        res.status(500).json({ error: "Error al obtener ventas" });
     }
 }
 
